@@ -1,0 +1,22 @@
+import Link from "next/link";
+import { ArrowRight, Check, Layers3, Search, ShieldCheck, Sparkles } from "lucide-react";
+import Logo from "@/components/Logo";
+
+const features = [
+  { icon: Search, title: "Genuine suggestions", text: "Collect live Google Autocomplete ideas with clear source and retrieval dates." },
+  { icon: Layers3, title: "Intent-led clusters", text: "Turn messy lists into focused content groups using transparent, rule-based logic." },
+  { icon: ShieldCheck, title: "Your workspace", text: "Save projects behind Supabase authentication with row-level security." }
+];
+
+export default function Home() {
+  return <main className="min-h-screen overflow-hidden">
+    <nav className="mx-auto flex max-w-7xl items-center justify-between px-5 py-6 lg:px-8"><Logo /><div className="flex items-center gap-3"><Link href="/login" className="hidden px-4 py-2 font-semibold sm:block">Log in</Link><Link href="/signup" className="btn-primary !px-4 !py-2.5">Start free <ArrowRight size={17} /></Link></div></nav>
+    <section className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-24 pt-16 lg:grid-cols-[1.04fr_.96fr] lg:px-8 lg:pb-32 lg:pt-24">
+      <div className="absolute -right-40 top-0 -z-10 h-96 w-96 rounded-full bg-brand/10 blur-3xl" />
+      <div><p className="eyebrow mb-5 flex items-center gap-2"><Sparkles size={15} /> Research with clarity</p><h1 className="max-w-3xl text-5xl font-black leading-[1.02] tracking-[-0.05em] sm:text-6xl lg:text-7xl">Keywords into content plans, <span className="text-brand">without the guesswork.</span></h1><p className="mt-7 max-w-2xl text-lg leading-8 text-[#68635d]">Find real long-tail ideas, group them by intent, and build a clean editorial roadmap—without fabricated SEO metrics or paid APIs.</p><div className="mt-9 flex flex-col gap-3 sm:flex-row"><Link href="/signup" className="btn-primary">Create your workspace <ArrowRight size={18} /></Link><Link href="/login" className="btn-secondary">Open dashboard</Link></div><div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[#68635d]">{["Free core workflow", "CSV import & export", "No invented metrics"].map((item) => <span key={item} className="flex items-center gap-2"><Check size={16} className="text-brand" />{item}</span>)}</div></div>
+      <div className="card relative p-3 sm:p-5"><div className="rounded-xl border border-[#eee9df] bg-[#faf9f4] p-4 sm:p-6"><div className="mb-5 flex items-center justify-between"><div><p className="text-xs text-[#8a857e]">KEYWORD EXPLORER</p><p className="mt-1 font-bold">Pakistan Super League</p></div><span className="rounded-full bg-green-100 px-3 py-1 text-xs font-bold text-green-700">Live source</span></div><div className="flex gap-2"><div className="flex-1 rounded-lg border bg-white px-3 py-3 text-sm text-[#615c56]">psl</div><div className="rounded-lg bg-brand px-4 py-3 text-sm font-bold text-white">Research</div></div><div className="mt-5 space-y-2">{["psl schedule", "psl teams", "psl points table", "psl match today"].map((keyword, i) => <div key={keyword} className="flex items-center justify-between rounded-lg bg-white p-3 text-sm"><span className="font-medium">{keyword}</span><span className="rounded-md bg-milk px-2 py-1 text-xs text-[#807b74]">Group {i + 1}</span></div>)}</div><p className="mt-4 text-xs text-[#918b83]">Illustrative interface — example keywords are not presented as live results.</p></div></div>
+    </section>
+    <section className="border-y border-[#e7e2d7] bg-white/60 py-20"><div className="mx-auto max-w-7xl px-5 lg:px-8"><p className="eyebrow text-center">A cleaner research workflow</p><h2 className="mx-auto mt-3 max-w-2xl text-center text-3xl font-black tracking-tight sm:text-4xl">From seed idea to focused content map</h2><div className="mt-12 grid gap-5 md:grid-cols-3">{features.map(({ icon: Icon, title, text }) => <article key={title} className="card p-7"><span className="grid h-11 w-11 place-items-center rounded-xl bg-brand/10 text-brand"><Icon size={21} /></span><h3 className="mt-6 text-xl font-bold">{title}</h3><p className="mt-3 leading-7 text-[#716c65]">{text}</p></article>)}</div></div></section>
+    <footer className="mx-auto flex max-w-7xl flex-col gap-4 px-5 py-8 text-sm text-[#77716a] sm:flex-row sm:items-center sm:justify-between lg:px-8"><Logo /><p>© {new Date().getFullYear()} KeywordCluster. Honest keyword research.</p></footer>
+  </main>;
+}

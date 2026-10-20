@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #FDFDF1; color: #23211F; font-family: Arial, Helvetica, sans-serif; }
+button, input, select, textarea { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid rgba(236,94,39,.25); outline-offset: 2px; }
+::selection { background: rgba(236,94,39,.18); }
+
+@layer components {
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 font-semibold text-white transition hover:bg-[#d94d1c] disabled:cursor-not-allowed disabled:opacity-60; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-[#dedbd0] bg-white px-5 py-3 font-semibold text-ink transition hover:border-brand hover:text-brand disabled:opacity-60; }
+  .field { @apply w-full rounded-xl border border-[#dedbd0] bg-white px-4 py-3 text-ink placeholder:text-[#8d8982] focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10; }
+  .card { @apply rounded-2xl border border-[#e7e2d7] bg-white shadow-soft; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.2em] text-brand; }
+}
