@@ -1,7 +1,9 @@
-import { FlatCompat } from "@eslint/eslintrc";
-const compat = new FlatCompat({ baseDirectory: import.meta.dirname });
-const config = [
-  { ignores: [".next/**", "node_modules/**", "out/**", ".netlify/**"] },
-  ...compat.extends("next/core-web-vitals")
-];
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+
+const config = defineConfig([
+  ...nextVitals,
+  globalIgnores([".next/**", "node_modules/**", "out/**", ".netlify/**"]),
+]);
+
 export default config;

@@ -12,6 +12,6 @@ The in-memory research limiter is a best-effort server-instance control. A durab
 
 ## Remaining dependency advisories
 
-As of October 21, 2026, `npm audit --omit=dev` reports PostCSS advisories in the copy bundled inside Next.js 15.5.28. npm recommends a forced major upgrade to Next.js 16.4.2. This project intentionally remains on Next.js 15 for now to avoid an unplanned breaking framework upgrade.
+As of October 21, 2026, the application uses Next.js 16.4.2. Its bundled PostCSS is patched, and `npm audit --omit=dev` reports zero production vulnerabilities.
 
-Impact is reduced because application users do not submit CSS or source maps for server-side processing. The vulnerable dependency still remains in the production tree and should be removed through a planned Next.js 16 upgrade, followed by full authentication, middleware, API, build, and Netlify regression testing.
+The full development-tree audit reports two moderate and seven high findings in the Tailwind CSS 3 and Next.js ESLint toolchains. npm's suggested resolutions require major Tailwind changes or an incompatible ESLint configuration downgrade. These packages process trusted project source during local development and builds; they are not shipped as application runtime dependencies and do not accept website-user input. Upgrade the build tooling separately after testing the Tailwind 4 migration and updated lint dependencies.

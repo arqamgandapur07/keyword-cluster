@@ -35,7 +35,11 @@ export default function DashboardClient({ user }) {
   const filtered = useMemo(() => keywords.filter((item) => item.keyword.toLowerCase().includes(filter.toLowerCase())), [keywords, filter]);
   const notice = (text, isError = false) => { setMessage(isError ? "" : text); setError(isError ? text : ""); };
   async function loadProjects() { try { const response = await fetch("/api/projects"); const data = await response.json(); if (response.ok) setProjects(data.projects || []); } catch {} }
-  useEffect(() => { loadProjects(); }, []);
+  useEffect(() => {
+    // The state update in loadProjects occurs only after the fetch and JSON promises resolve.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadProjects();
+  }, []);
 
   async function research(event) {
     event.preventDefault(); setLoading(true); notice("");
