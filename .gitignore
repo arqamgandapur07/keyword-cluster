@@ -1,0 +1,17 @@
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Common credential files
+credentials.json
+secrets.json
+
+# Local tooling and OS metadata
+.DS_Store
+Thumbs.db
+
