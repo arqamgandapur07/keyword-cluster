@@ -6,7 +6,7 @@ import { consumeRateLimit, resetRateLimitsForTests } from "../lib/security/rate-
 import { MAX_KEYWORDS, validateProjectCreate, validateProjectId, validateProjectPatch } from "../lib/security/project-validation.mjs";
 import { buildResearchPlan, getResearchBatch, GLOBAL_COUNTRIES, mergeSuggestionSets } from "../lib/keyword-research.mjs";
 import { analyzeKeyword, clusterKeywords, deduplicateKeywords, mergeKeywordRecords } from "../lib/clustering.js";
-import { createCsv, parseCsv } from "../lib/csv.js";
+import { createCsv, importCsvKeywords, parseCsv } from "../lib/csv.js";
 
 test("password reset uses only a configured trusted origin", () => {
   assert.equal(getPasswordResetRedirect("https://keywordcluster.example"), "https://keywordcluster.example/auth/callback?next=/reset-password");
@@ -150,4 +150,21 @@ test("CSV import and complete content-plan export retain honest source fields", 
   assert.match(csv, /"suggested_url_slug"/);
   assert.match(csv, /"Pricing guide"/);
   assert.match(csv, /"N\/A","N\/A","N\/A"/);
+});
+
+test("CSV import preserves existing data and enforces the 500-keyword capacity", () => {
+  const existing = Array.from({ length: 498 }, (_, index) => ({ keyword: `existing keyword ${index}`, source: "Saved project" }));
+  const result = importCsvKeywords(existing, ["new keyword one", "new keyword two", "new keyword three", "Existing Keyword 0"], { retrievedAt: "2026-10-28T00:00:00.000Z" });
+  assert.equal(result.keywords.length, 500);
+  assert.deepEqual(result.keywords.slice(0, 498), existing);
+  assert.equal(result.added, 2);
+  assert.equal(result.capacitySkipped, 1);
+  assert.equal(result.duplicatesSkipped, 1);
+  assert.equal(result.capacityExceeded, true);
+});
+
+test("automatic cluster confidence remains provisional regardless of group size", () => {
+  const groups = clusterKeywords(["cement price", "cement rates", "cement cost", "cement pricing", "cement prices"], "cement");
+  assert.ok(groups.some((group) => group.keywords.length >= 3));
+  assert.ok(groups.every((group) => group.confidence === "Provisional"));
 });
