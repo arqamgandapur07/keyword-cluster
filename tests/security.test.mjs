@@ -4,7 +4,9 @@ import { getPasswordResetRedirect, getTrustedSiteUrl } from "../lib/security/sit
 import { readJsonBody, RequestError } from "../lib/security/request.mjs";
 import { consumeRateLimit, resetRateLimitsForTests } from "../lib/security/rate-limit.mjs";
 import { MAX_KEYWORDS, validateProjectCreate, validateProjectId, validateProjectPatch } from "../lib/security/project-validation.mjs";
-import { buildResearchPlan, GLOBAL_COUNTRIES, mergeSuggestionSets } from "../lib/keyword-research.mjs";
+import { buildResearchPlan, getResearchBatch, GLOBAL_COUNTRIES, mergeSuggestionSets } from "../lib/keyword-research.mjs";
+import { analyzeKeyword, clusterKeywords, deduplicateKeywords, mergeKeywordRecords } from "../lib/clustering.js";
+import { createCsv, parseCsv } from "../lib/csv.js";
 
 test("password reset uses only a configured trusted origin", () => {
   assert.equal(getPasswordResetRedirect("https://keywordcluster.example"), "https://keywordcluster.example/auth/callback?next=/reset-password");
@@ -59,12 +61,23 @@ test("project IDs must be UUIDs", () => {
   assert.throws(() => validateProjectId("../../other-user"), /Invalid project ID/);
 });
 
-test("global research uses eight base countries and distributes A-Z expansion conservatively", () => {
+test("global research uses eight base countries and distributes all expansion evenly", () => {
   const plan = buildResearchPlan("psl", "GLOBAL", true);
-  assert.equal(plan.length, 34);
+  assert.equal(plan.length, 44);
   assert.deepEqual(plan.slice(0, 8).map((item) => item.country), GLOBAL_COUNTRIES);
-  assert.deepEqual(plan.slice(8).map((item) => item.query), "abcdefghijklmnopqrstuvwxyz".split("").map((letter) => `psl ${letter}`));
-  assert.equal(buildResearchPlan("psl", "PK", true).length, 27);
+  assert.deepEqual(plan.slice(8, 34).map((item) => item.query), "abcdefghijklmnopqrstuvwxyz".split("").map((letter) => `psl ${letter}`));
+  assert.equal(buildResearchPlan("psl", "PK", true).length, 37);
+  const expansionCountries = plan.slice(8).map((item) => item.country);
+  GLOBAL_COUNTRIES.forEach((country) => assert.ok(expansionCountries.filter((value) => value === country).length >= 4));
+});
+
+test("research plans are split into bounded serverless batches", () => {
+  const plan = buildResearchPlan("running shoes", "US", true);
+  const first = getResearchBatch(plan, 0, 10);
+  assert.equal(first.requests.length, 10);
+  assert.equal(first.nextCursor, 10);
+  assert.equal(first.done, false);
+  assert.equal(getResearchBatch(plan, 0, 11).requests.length, 10);
 });
 
 test("global suggestions merge duplicates and preserve contributing countries", () => {
@@ -74,7 +87,7 @@ test("global suggestions merge duplicates and preserve contributing countries", 
   ], { global: true, retrievedAt: "2026-10-21T00:00:00.000Z" });
   assert.equal(keywords.length, 3);
   assert.deepEqual(keywords.find((item) => item.keyword.toLowerCase() === "psl schedule").countries, ["US", "PK"]);
-  assert.equal(keywords[0].source, "Global Multi-Country Suggestions");
+  assert.equal(keywords[0].source, "Google Autocomplete — Multi-Country Research");
 });
 
 test("a grouped Global Search project passes persistence validation", () => {
@@ -89,4 +102,52 @@ test("a grouped Global Search project passes persistence validation", () => {
   });
   assert.equal(project.country, "GLOBAL");
   assert.equal(project.groups[0].keywords[0].countries.length, 3);
+});
+
+test("normalized deduplication removes punctuation and case duplicates", () => {
+  const result = deduplicateKeywords([{ keyword: "Cement Price" }, { keyword: " cement   price " }, { keyword: "cement-price" }]);
+  assert.equal(result.length, 1);
+});
+
+test("incremental duplicate records preserve all contributing countries", () => {
+  const result = mergeKeywordRecords([{ keyword: "cement price", countries: ["PK"] }, { keyword: "Cement  Price", countries: ["US", "PK"] }]);
+  assert.equal(result.length, 1);
+  assert.deepEqual(result[0].countries, ["PK", "US"]);
+});
+
+test("cement price today remains a pricing/freshness query, never sports results", () => {
+  const analysis = analyzeKeyword("cement price today", "cement price");
+  assert.equal(analysis.intent, "Commercial investigation");
+  assert.equal(analysis.intentKey, "current-pricing");
+  const groups = clusterKeywords(["cement price today", "cement rate today", "cement price calculator"], "cement price");
+  assert.ok(groups.some((group) => group.name === "Current Pricing"));
+  assert.ok(groups.some((group) => group.pageType === "Calculator / tool"));
+  assert.ok(groups.every((group) => !/results|scores/i.test(group.name)));
+});
+
+test("geographic price intent is separated while close synonyms can share a cluster", () => {
+  const groups = clusterKeywords(["cement price in pakistan", "cement rate in pakistan", "cement price in nigeria"], "cement price");
+  const pakistan = groups.find((group) => /Pakistan/.test(group.name));
+  const nigeria = groups.find((group) => /Nigeria/.test(group.name));
+  assert.ok(pakistan);
+  assert.ok(nigeria);
+  assert.equal(pakistan.keywords.length, 2);
+  assert.notEqual(pakistan.id, nigeria.id);
+});
+
+test("500-keyword projects validate and retain content-plan metadata", () => {
+  const items = Array.from({ length: MAX_KEYWORDS }, (_, index) => ({ ...validKeyword, keyword: `cement price variation ${index}` }));
+  const result = validateProjectCreate({ name: "Capacity", keywords: items, groups: [{ id: "group-1", name: "Pricing", intent: "Commercial investigation", pageType: "Pricing guide", primaryKeyword: items[0].keyword, suggestedTitle: "Cement prices", suggestedSlug: "cement-prices", rationale: "Shared pricing intent.", confidence: "High", priority: "Core coverage", cannibalizationWarning: "", relatedClusterIds: [], keywords: items }] });
+  assert.equal(result.keywords.length, 500);
+  assert.equal(result.groups[0].pageType, "Pricing guide");
+});
+
+test("CSV import and complete content-plan export retain honest source fields", () => {
+  assert.deepEqual(parseCsv("keyword\r\ncement price\r\ncement calculator"), ["cement price", "cement calculator"]);
+  const keywords = [{ ...validKeyword, countries: ["PK"] }];
+  const groups = [{ id: "g", name: "Current Pricing", primaryKeyword: validKeyword.keyword, intent: "Commercial investigation", pageType: "Pricing guide", suggestedTitle: "PSL Schedule", suggestedSlug: "psl-schedule", priority: "Core coverage", confidence: "High", cannibalizationWarning: "", keywords }];
+  const csv = createCsv(keywords, groups);
+  assert.match(csv, /"suggested_url_slug"/);
+  assert.match(csv, /"Pricing guide"/);
+  assert.match(csv, /"N\/A","N\/A","N\/A"/);
 });
