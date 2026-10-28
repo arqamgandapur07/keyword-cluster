@@ -1,6 +1,8 @@
 # KeywordCluster
 
-KeywordCluster is a Next.js SEO research workspace for collecting genuine keyword suggestions, organizing them by search intent, and saving content plans.
+KeywordCluster is a Next.js SEO research workspace for collecting up to 500 genuine keyword suggestions, organizing them with provisional intent-based clustering, and saving editable content plans.
+
+Research runs in bounded, incremental Google Autocomplete batches. “Multi-Country Research” balances requests across the eight supported country settings; it is not complete worldwide coverage. Autocomplete does not provide search volume, keyword difficulty, CPC, competition, or SERP-overlap data, so the application never fabricates those metrics or labels its clusters as SERP-verified.
 
 ## Local setup
 
